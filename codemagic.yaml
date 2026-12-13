@@ -1,0 +1,17 @@
+workflows:
+  android-workflow:
+    name: Android APK Build
+    max_build_duration: 60
+    environment:
+      java: 17
+    scripts:
+      - name: Build Debug APK
+        script: |
+          if [ -f "./gradlew" ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+    artifacts:
+      - app/build/outputs/**/*.apk
