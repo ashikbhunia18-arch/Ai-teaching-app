@@ -1,0 +1,6 @@
+{
+  "name": "Pathshala AI",
+  "description": "Bilingual Bengali and English AI teacher that explains math and chemistry step by step with LaTeX formula rendering and warm spoken voice playback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

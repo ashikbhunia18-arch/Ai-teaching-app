@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="stylesheet" href="katex.min.css" />
+  <script src="katex.min.js"></script>
+  <script src="mhchem.min.js"></script>
+  <script src="auto-render.min.js"></script>
+  <style>
+    @font-face {
+      font-family: 'AppSans';
+      src: url('fonts/plus_jakarta_sans.ttf') format('truetype');
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: 'AppBengali';
+      src: url('fonts/noto_sans_bengali.ttf') format('truetype');
+      font-weight: 100 900;
+    }
+    :root {
+      --bg: transparent;
+      --fg: #1A2238;
+      --muted: #545E73;
+      --accent: #1E3A5F;
+      --amber: #D96B27;
+      --emerald: #1B7F5C;
+      --code-bg: #F0EAE0;
+      --border: #D8CFC2;
+    }
+    * {
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'AppSans', 'AppBengali', sans-serif;
+      font-size: 15.5px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+      overflow-x: hidden;
+    }
+    #content {
+      width: 100%;
+      padding: 2px 2px 8px 2px;
+    }
+    h1, h2, h3, h4 {
+      font-family: 'AppSans', 'AppBengali', sans-serif;
+      color: var(--accent);
+      margin: 14px 0 6px 0;
+      line-height: 1.38;
+      font-weight: 700;
+    }
+    h1 { font-size: 1.18em; }
+    h2 { font-size: 1.1em; }
+    h3 { font-size: 1.03em; color: var(--amber); }
+    p {
+      margin: 0 0 10px 0;
+    }
+    p:last-child {
+      margin-bottom: 0;
+    }
+    ul, ol {
+      margin: 6px 0 10px 0;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+    strong {
+      color: var(--fg);
+      font-weight: 700;
+    }
+    blockquote {
+      margin: 10px 0;
+      padding: 8px 12px;
+      border-left: 3.5px solid var(--emerald);
+      background: var(--code-bg);
+      border-radius: 0 10px 10px 0;
+      color: var(--fg);
+    }
+    code {
+      font-family: monospace;
+      background: var(--code-bg);
+      padding: 2px 5px;
+      border-radius: 5px;
+      font-size: 0.9em;
+    }
+    pre {
+      background: var(--code-bg);
+      padding: 10px 12px;
+      border-radius: 10px;
+      overflow-x: auto;
+      margin: 8px 0;
+    }
+    pre code {
+      background: none;
+      padding: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 0.9em;
+      display: block;
+      overflow-x: auto;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      text-align: left;
+    }
+    th {
+      background: var(--code-bg);
+      font-weight: 700;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 12px 0;
+    }
+    .katex-display {
+      margin: 10px 0 !important;
+      padding: 10px 12px;
+      background: var(--code-bg);
+      border-radius: 12px;
+      border-left: 3px solid var(--accent);
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+    .katex-display > .katex {
+      white-space: nowrap;
+      display: inline-block;
+    }
+    .katex {
+      font-size: 1.04em;
+    }
+  </style>
+</head>
+<body>
+  <div id="content"></div>
+  <script>
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function markdownToHtml(md) {
+      const mathTokens = [];
+      function storeMath(match) {
+        const idx = mathTokens.length;
+        mathTokens.push(match);
+        return "@@MATH_TOKEN_" + idx + "@@";
+      }
+
+      let protectedText = md
+        .replace(/\r\n/g, "\n")
+        .replace(/\$\$[\s\S]*?\$\$/g, storeMath)
+        .replace(/\\\[[\s\S]*?\\\]/g, storeMath)
+        .replace(/\\\([\s\S]*?\\\)/g, storeMath)
+        .replace(/\$(?:\\.|[^$\n])+\$/g, storeMath);
+
+      const codeBlocks = [];
+      protectedText = protectedText.replace(/```([\s\S]*?)```/g, function(_, code) {
+        const idx = codeBlocks.length;
+        codeBlocks.push("<pre><code>" + escapeHtml(code.trim()) + "</code></pre>");
+        return "@@CODE_BLOCK_" + idx + "@@";
+      });
+
+      const lines = protectedText.split("\n");
+      let htmlParts = [];
+      let inUl = false;
+      let inOl = false;
+      let inTable = false;
+
+      function closeLists() {
+        if (inUl) { htmlParts.push("</ul>"); inUl = false; }
+        if (inOl) { htmlParts.push("</ol>"); inOl = false; }
+      }
+      function closeTable() {
+        if (inTable) { htmlParts.push("</tbody></table>"); inTable = false; }
+      }
+
+      function formatInline(text) {
+        let out = escapeHtml(text);
+        out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+        out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+        return out;
+      }
+
+      for (let i = 0; i < lines.length; i++) {
+        const raw = lines[i];
+        const trimmed = raw.trim();
+
+        if (!trimmed) {
+          closeLists();
+          closeTable();
+          continue;
+        }
+
+        if (trimmed.startsWith("@@CODE_BLOCK_")) {
+          closeLists();
+          closeTable();
+          htmlParts.push(trimmed);
+          continue;
+        }
+
+        if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+          closeLists();
+          const cells = trimmed.slice(1, -1).split("|").map(c => c.trim());
+          const isSeparator = cells.every(c => /^:?-{2,}:?$/.test(c));
+          if (isSeparator) continue;
+          if (!inTable) {
+            inTable = true;
+            htmlParts.push("<table><thead><tr>" + cells.map(c => "<th>" + formatInline(c) + "</th>").join("") + "</tr></thead><tbody>");
+          } else {
+            htmlParts.push("<tr>" + cells.map(c => "<td>" + formatInline(c) + "</td>").join("") + "</tr>");
+          }
+          continue;
+        } else {
+          closeTable();
+        }
+
+        if (/^---+$/.test(trimmed)) {
+          closeLists();
+          htmlParts.push("<hr/>");
+          continue;
+        }
+
+        const headingMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
+        if (headingMatch) {
+          closeLists();
+          const level = headingMatch[1].length;
+          htmlParts.push("<h" + level + ">" + formatInline(headingMatch[2]) + "</h" + level + ">");
+          continue;
+        }
+
+        if (trimmed.startsWith("> ")) {
+          closeLists();
+          htmlParts.push("<blockquote>" + formatInline(trimmed.slice(2)) + "</blockquote>");
+          continue;
+        }
+
+        const ulMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+        if (ulMatch) {
+          if (inOl) { htmlParts.push("</ol>"); inOl = false; }
+          if (!inUl) { htmlParts.push("<ul>"); inUl = true; }
+          htmlParts.push("<li>" + formatInline(ulMatch[1]) + "</li>");
+          continue;
+        }
+
+        const olMatch = trimmed.match(/^\d+[.)]\s+(.*)$/);
+        if (olMatch) {
+          if (inUl) { htmlParts.push("</ul>"); inUl = false; }
+          if (!inOl) { htmlParts.push("<ol>"); inOl = true; }
+          htmlParts.push("<li>" + formatInline(olMatch[1]) + "</li>");
+          continue;
+        }
+
+        closeLists();
+        htmlParts.push("<p>" + formatInline(trimmed) + "</p>");
+      }
+
+      closeLists();
+      closeTable();
+
+      let finalHtml = htmlParts.join("\n");
+      finalHtml = finalHtml.replace(/@@CODE_BLOCK_(\d+)@@/g, function(_, i) {
+        return codeBlocks[Number(i)];
+      });
+      finalHtml = finalHtml.replace(/@@MATH_TOKEN_(\d+)@@/g, function(_, i) {
+        return escapeHtml(mathTokens[Number(i)]);
+      });
+      return finalHtml;
+    }
+
+    function notifyHeight() {
+      if (window.AndroidBridge && typeof window.AndroidBridge.onHeightChanged === "function") {
+        const el = document.getElementById("content");
+        const h = Math.ceil(Math.max(el.scrollHeight, document.body.scrollHeight) + 6);
+        window.AndroidBridge.onHeightChanged(h);
+      }
+    }
+
+    window.renderLesson = function(payload) {
+      const root = document.documentElement.style;
+      if (payload.colors) {
+        root.setProperty("--fg", payload.colors.fg);
+        root.setProperty("--muted", payload.colors.muted);
+        root.setProperty("--accent", payload.colors.accent);
+        root.setProperty("--amber", payload.colors.amber);
+        root.setProperty("--emerald", payload.colors.emerald);
+        root.setProperty("--code-bg", payload.colors.codeBg);
+        root.setProperty("--border", payload.colors.border);
+      }
+
+      const container = document.getElementById("content");
+      container.innerHTML = markdownToHtml(payload.markdown || "");
+
+      if (typeof renderMathInElement === "function") {
+        renderMathInElement(container, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "\\[", right: "\\]", display: true },
+            { left: "$", right: "$", display: false },
+            { left: "\\(", right: "\\)", display: false }
+          ],
+          throwOnError: false,
+          strict: false,
+          trust: true
+        });
+      }
+
+      requestAnimationFrame(function() {
+        notifyHeight();
+        setTimeout(notifyHeight, 120);
+      });
+    };
+
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(function() {
+        notifyHeight();
+      });
+      ro.observe(document.getElementById("content"));
+    }
+  </script>
+</body>
+</html>

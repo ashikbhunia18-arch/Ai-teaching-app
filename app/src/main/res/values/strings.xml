@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Pathshala AI</string>
+    <string name="app_tagline">Warm Bilingual Math &amp; Chemistry Teacher</string>
+    <string name="ask_hint">Ask a math or chemistry question (বাংলা / English)…</string>
+    <string name="send_question">Ask teacher</string>
+    <string name="attach_photo">Attach problem photo</string>
+    <string name="remove_photo">Remove attached photo</string>
+    <string name="play_audio">Play teacher explanation</string>
+    <string name="pause_audio">Pause teacher explanation</string>
+    <string name="listen_aloud">Listen aloud</string>
+    <string name="generating_voice">Preparing teacher voice…</string>
+    <string name="voice_settings">Voice &amp; Language Settings</string>
+    <string name="clear_session">New lesson</string>
+    <string name="show_transcript">Spoken script</string>
+    <string name="hide_transcript">Hide script</string>
+    <string name="retry">Retry</string>
+</resources>
